@@ -4,9 +4,11 @@ import { getFirstAndLastDayOfMonth } from "@utils/formatDate";
 import { SurveyQuestionsRepository } from "@modules/company/infra/typeorm/repositories/SurveyQuestionRepository";
 import { SurveyQuestion } from "@modules/company/infra/typeorm/entities/SurveyQuestions";
 import { UsersRepository } from "@modules/accounts/infra/typeorm/repositories/UsersRepository";
+import { UsersRealocatedLogRepository } from "@modules/accounts/infra/typeorm/repositories/UsersRealocatedLogRepository";
 
 class NPSSurveyAnswersUseCase {
     private surveyQuestionsRepository = new SurveyQuestionsRepository();
+    private usersRealocatedLogRepository = new UsersRealocatedLogRepository();
 
     private roleUser: string = "USER";
 
@@ -100,6 +102,10 @@ class NPSSurveyAnswersUseCase {
             ),
             nps: this.getNps(users, companyId, shouldApplyException),
             realocateds: this.getRealocateds(result || users, companyId),
+            returnToWorkCount: await this.getReturnToWorkCount(
+                result || users
+            ),
+            returnToWork: await this.getReturnToWork(result || users),
 
             termination: this.getTermination(
                 users,
@@ -482,6 +488,36 @@ class NPSSurveyAnswersUseCase {
         return (
             ((realocateds.length / filterUsers.length) * 100).toFixed(2) + "%"
         );
+    }
+
+    private extractUserIds(users: any): string[] {
+        const filterUsers = users[0]?.user
+            ? users.filter((employee: any) => employee.userId)
+            : users;
+
+        return filterUsers
+            .map((item: any) => item.user?.id || item.userId || item.id)
+            .filter(Boolean);
+    }
+
+    async getReturnToWorkCount(users: any): Promise<number> {
+        const userIds = this.extractUserIds(users);
+        return this.usersRealocatedLogRepository.countDistinctUsersWithReturnLogs(
+            userIds
+        );
+    }
+
+    async getReturnToWork(users: any): Promise<string> {
+        const filterUsers = users[0]?.user
+            ? users.filter((employee: any) => employee.userId)
+            : users;
+
+        if (filterUsers.length === 0) {
+            return "0%";
+        }
+
+        const count = await this.getReturnToWorkCount(users);
+        return ((count / filterUsers.length) * 100).toFixed(2) + "%";
     }
 
     getWelcomed(empployee: CompanyEmployee[], companyId: any, users: any) {

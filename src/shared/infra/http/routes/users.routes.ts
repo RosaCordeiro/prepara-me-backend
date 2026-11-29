@@ -13,6 +13,8 @@ import { UpdateUserSurveyFieldsController } from "@modules/accounts/useCases/upd
 import { UpdateUserLaborRiskAlertController } from "@modules/accounts/useCases/updateUserLaborRiskAlert/UpdateUserLaborRiskAlertController";
 import { RemoveUserController } from "@modules/accounts/useCases/removeUser/RemoveUserController";
 import { UpdateUserProductAvailableController } from "@modules/accounts/useCases/updateUserProductAvailable/UpdateUserProductAvailableController";
+import { DeclareEmploymentController } from "@modules/accounts/useCases/declareEmployment/DeclareEmploymentController";
+import { DeclareEntrepreneurshipController } from "@modules/accounts/useCases/declareEntrepreneurship/DeclareEntrepreneurshipController";
 
 const usersRoutes = Router();
 
@@ -70,8 +72,6 @@ usersRoutes.post("/", createUserController.handle);
 const listUserController = new ListUserController();
 usersRoutes.get("/", ensuredAuthenticated, listUserController.handle);
 
-usersRoutes.get("/:id", ensuredAuthenticated, listUserController.handle);
-
 const updateUserSurveyFieldsController = new UpdateUserSurveyFieldsController();
 usersRoutes.put(
     "/updateSurveyFields",
@@ -86,6 +86,23 @@ usersRoutes.put(
     ensuredAuthenticated,
     updateUserLaborRiskAlertController.handle
 );
+
+const declareEmploymentController = new DeclareEmploymentController();
+usersRoutes.post(
+    "/me/declare-employment",
+    ensuredAuthenticated,
+    declareEmploymentController.handle
+);
+
+const declareEntrepreneurshipController =
+    new DeclareEntrepreneurshipController();
+usersRoutes.post(
+    "/me/declare-entrepreneurship",
+    ensuredAuthenticated,
+    declareEntrepreneurshipController.handle
+);
+
+usersRoutes.get("/:id", ensuredAuthenticated, listUserController.handle);
 
 const removeUserController = new RemoveUserController();
 usersRoutes.delete(

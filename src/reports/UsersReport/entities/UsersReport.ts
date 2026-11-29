@@ -24,7 +24,13 @@ class UsersReports {
                 date_part('month', u.created_at) as entry_month,
                 u."surveyAnswered",
                 url.created_at as realocation_date,
-                date_part('month', url.created_at) as realocation_month,               
+                date_part('month', url.created_at) as realocation_month,
+                url.type as return_event_type,
+                url.company_name as return_company_name,
+                url.job_title as return_job_title,
+                url.sector as return_sector,
+                url.details_omitted as return_details_omitted,
+                url.entrepreneurship_description as return_entrepreneurship_description,
                 ce."manualCompany" as manual_company,  
                 extract(day from (url.created_at - u.created_at)) as realocation_time,
                 count(distinct mu) as collective_mentoring,
@@ -69,6 +75,12 @@ class UsersReports {
                 u.id,
                 c.name,
                 url.created_at,
+                url.type,
+                url.company_name,
+                url.job_title,
+                url.sector,
+                url.details_omitted,
+                url.entrepreneurship_description,
                 ce."manualCompany"
             `
         );

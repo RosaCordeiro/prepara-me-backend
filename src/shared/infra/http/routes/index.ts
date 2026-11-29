@@ -14,6 +14,8 @@ import { clicksRoutes } from "./clicks.routes";
 import { mentoringRoutes } from "./mentoring.routes";
 import { interviewRoutes } from "./interview.route";
 import { materialRoutes } from "./materials.routes";
+import { fortuneCookiePhrasesRoutes } from "./fortuneCookiePhrases.routes";
+import { fortuneCookieRoutes } from "./fortuneCookie.routes";
 
 const router = Router();
 
@@ -30,6 +32,8 @@ router.use("/clicks", clicksRoutes);
 router.use("/mentoring", mentoringRoutes);
 router.use("/interview", interviewRoutes);
 router.use("/materials", materialRoutes);
+router.use("/fortune-cookie-phrases", fortuneCookiePhrasesRoutes);
+router.use("/fortune-cookie", fortuneCookieRoutes);
 
 router.use(authenticateRoutes);
 

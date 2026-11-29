@@ -21,6 +21,12 @@ class UsersReportUseCase {
             "Mês de entrada no prepara.me",
             "Data de recolocação",
             "Mês de recolocação",
+            "Tipo de retorno",
+            "Empresa (retorno)",
+            "Cargo (retorno)",
+            "Setor (retorno)",
+            "Detalhes omitidos",
+            "Descrição empreendimento",
             "Empresa [Manual]",
             "Tempo de recolocação em dias",
             "Respondeu pesquisa de desligamento",
@@ -51,6 +57,17 @@ class UsersReportUseCase {
                       )
                     : "",
                 realocation_month: item.realocation_month,
+                return_event_type: item.return_event_type || "",
+                return_company_name: item.return_company_name || "",
+                return_job_title: item.return_job_title || "",
+                return_sector: item.return_sector || "",
+                return_details_omitted: item.return_details_omitted
+                    ? "Sim"
+                    : item.return_event_type
+                    ? "Não"
+                    : "",
+                return_entrepreneurship_description:
+                    item.return_entrepreneurship_description || "",
                 manual_company: item.manual_company || "",
                 realocation_time: item.realocation_time,
                 surveyAnswered: item.surveyAnswered ? "Sim" : "Não",

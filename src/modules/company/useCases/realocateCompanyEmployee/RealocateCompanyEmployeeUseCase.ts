@@ -1,9 +1,7 @@
 import { UserRealocatedEnum } from "@modules/accounts/enums/UserRealocatedEnum";
+import { UserReturnEventTypeEnum } from "@modules/accounts/enums/UserReturnEventTypeEnum";
 import { IUsersRealocatedLogRepository } from "@modules/accounts/repositories/IUsersRealocatedLogRepository";
 import { IUsersRepository } from "@modules/accounts/repositories/IUsersRepository";
-import { ICreateCompanyDTO } from "@modules/company/dtos/ICreateCompanyDTO";
-import { Company } from "@modules/company/infra/typeorm/entities/Company";
-import { ICompaniesRepository } from "@modules/company/repositories/ICompaniesRepository";
 import { ICompanyEmployeesRepository } from "@modules/company/repositories/ICompanyEmployeesRepository";
 import { AppError } from "@shared/errors/AppError";
 import { inject, injectable } from "tsyringe";
@@ -39,6 +37,9 @@ class RealocateCompanyEmployeeUseCase {
 
             await this.usersRealocatedLogRepository.create({
                 userId: companyEmployee.user.id,
+                type: UserReturnEventTypeEnum.EMPLOYMENT,
+                details_omitted: false,
+                company_name: manualCompany,
             });
 
             await this.usersRepository.create({
