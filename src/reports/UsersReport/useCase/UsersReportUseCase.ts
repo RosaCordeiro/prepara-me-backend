@@ -9,6 +9,17 @@ class UsersReportUseCase {
         @inject("DayjsDateProvider")
         private dateProvider: IDateProvider
     ) {}
+
+    private mapReturnEventType(type?: string): string {
+        if (type === "EMPLOYMENT") {
+            return "Emprego / Me recoloquei";
+        }
+        if (type === "ENTREPRENEURSHIP") {
+            return "Empreendimento";
+        }
+        return type || "";
+    }
+
     async execute() {
         const usersReport = new UsersReports();
         const geradorExcelTools = new GeradorExcelTools();
@@ -56,8 +67,10 @@ class UsersReportUseCase {
                           "DD/MM/YYYY"
                       )
                     : "",
-                realocation_month: item.realocation_month,
-                return_event_type: item.return_event_type || "",
+                realocation_month: item.realocation_month || "",
+                return_event_type: this.mapReturnEventType(
+                    item.return_event_type
+                ),
                 return_company_name: item.return_company_name || "",
                 return_job_title: item.return_job_title || "",
                 return_sector: item.return_sector || "",
@@ -69,7 +82,10 @@ class UsersReportUseCase {
                 return_entrepreneurship_description:
                     item.return_entrepreneurship_description || "",
                 manual_company: item.manual_company || "",
-                realocation_time: item.realocation_time,
+                realocation_time:
+                    item.realocation_time != null
+                        ? String(item.realocation_time)
+                        : "",
                 surveyAnswered: item.surveyAnswered ? "Sim" : "Não",
                 reception: item.accepted ? "Sim" : "Não",
                 individual_mentoring: individual,
