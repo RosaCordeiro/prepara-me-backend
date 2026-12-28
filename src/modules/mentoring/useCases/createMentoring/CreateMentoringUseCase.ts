@@ -32,10 +32,9 @@ class CreateMentoringUseCase {
 
     async execute(
         //principal metodo do service que aceita dois argumentos
-        //content que e do tipo ICreateMentoringDTO e file que e do tipo string
-        //(que talvez seja uma imagem eu acho)
+        //content que e do tipo ICreateMentoringDTO e file, a imagem opcional
         content: ICreateMentoringDTO,
-        file: string
+        file?: string
     ): Promise<Mentoring> {
         this.validInput(content);
 
@@ -52,9 +51,10 @@ class CreateMentoringUseCase {
             //caso o especialista nao seja encontrado ele retorna um erro
         }
 
-        const newFileName = await this.storageProvider.save(file, "mentoring");
-        //aqui ele salva o arquivo no storageProvider, passando o file e o nome da pasta
-        content.image = newFileName;
+        //sem imagem grava vazio, porque a coluna nao aceita nulo
+        content.image = file
+            ? await this.storageProvider.save(file, "mentoring")
+            : "";
 
         const rawDate = content.date; // "2026-05-27T12:00"
 

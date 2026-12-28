@@ -29,20 +29,15 @@ class CreateMentoringController {
             console.log("ID:", request.body.id, typeof request.body.id);
             //aqui verifica se o id existe ou se ele e string vazia
             console.log("create");
-            if (
-                request.files === undefined ||
-                request.files.length === 0 ||
-                request.files[0]?.fieldname !== "image"
-            ) {
-                //erro esse que fala que a imagem e obrigatoria
-                return response.status(400).json("Image is required");
-            }
+            //a imagem e opcional: o cadastro novo nao envia mais
+            const uploadedFiles: any = request.files ?? [];
+            const imageFile = uploadedFiles.find(
+                (file) => file.fieldname === "image"
+            );
 
             const createMentoring = await createMentoringUseCase.execute(
                 request.body,
-                request.files[0].filename
-                //aqui ele passa o nome do arquivo para a requisicao
-                //o nome do arquivo e obtido do request.files[0].filename
+                imageFile?.filename
             );
 
             return response.status(201).json(createMentoring);

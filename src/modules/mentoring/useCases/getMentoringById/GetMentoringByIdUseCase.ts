@@ -29,7 +29,9 @@ class GetMentoringByIdUseCase {
         return {
             id: mentoring.id,
             title: mentoring.title,
-            image: `${process.env.AWS_BUCKET_URL}/mentoring/${mentoring.image}`,
+            image: mentoring.image
+                ? `${process.env.AWS_BUCKET_URL}/mentoring/${mentoring.image}`
+                : "",
             date: formatDateTimeLocal(mentoring.date),
             linkMeet: mentoring.linkMeet,
             mentorId: mentoring.mentor,

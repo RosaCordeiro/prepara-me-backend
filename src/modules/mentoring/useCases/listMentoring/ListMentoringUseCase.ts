@@ -27,7 +27,9 @@ class ListMentoringUseCase {
         );
 
         mentoring.data.forEach((mentoring) => {
-            mentoring.image = `${process.env.AWS_BUCKET_URL}/mentoring/${mentoring.image}`;
+            mentoring.image = mentoring.image
+                ? `${process.env.AWS_BUCKET_URL}/mentoring/${mentoring.image}`
+                : "";
             return mentoring;
         });
 

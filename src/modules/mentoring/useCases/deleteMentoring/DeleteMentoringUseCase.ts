@@ -45,7 +45,10 @@ class DeleteMentoringUseCase {
 
         await this.mentoringRepository.removeUsers(mentoringId);
         await this.mentoringRepository.delete(mentoringId);
-        await this.storageProvider.delete(mentoringObj.image, "mentoring");
+
+        if (mentoringObj.image) {
+            await this.storageProvider.delete(mentoringObj.image, "mentoring");
+        }
     }
 
     validInput(content: ICreateMentoringDTO): void {
