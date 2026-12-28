@@ -16,6 +16,7 @@ import { interviewRoutes } from "./interview.route";
 import { materialRoutes } from "./materials.routes";
 import { fortuneCookiePhrasesRoutes } from "./fortuneCookiePhrases.routes";
 import { fortuneCookieRoutes } from "./fortuneCookie.routes";
+import { whistleblowingRoutes } from "./whistleblowing.routes";
 
 const router = Router();
 
@@ -34,6 +35,7 @@ router.use("/interview", interviewRoutes);
 router.use("/materials", materialRoutes);
 router.use("/fortune-cookie-phrases", fortuneCookiePhrasesRoutes);
 router.use("/fortune-cookie", fortuneCookieRoutes);
+router.use("/whistleblowing", whistleblowingRoutes);
 
 router.use(authenticateRoutes);
 

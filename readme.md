@@ -105,6 +105,29 @@ docker-compose exec app npm run typeorm migration:run
 -   API: http://localhost:3334
 -   Debug: 9230
 
+### Variáveis de ambiente
+
+Os nomes estão em `.env.exemple`: `FORGOT_MAIL_URL`, `APP_API_URL`, `APP_API_URL_PLATFORM`, credenciais AWS, `disk`, `MAIL_PROVIDER`, calendário Google e `TIMEZONE`. O Canal de Denúncias não introduz variável nova.
+
+## Canal de Denúncias
+
+Prefixo autenticado: `/whistleblowing`. Sem token: 401. Não há rota anônima neste canal.
+
+| Método | Caminho | Perfil |
+| --- | --- | --- |
+| GET | `/whistleblowing/categories` | USER |
+| GET | `/whistleblowing/reports/mine` | USER |
+| GET | `/whistleblowing/reports/mine/:id` | USER |
+| POST | `/whistleblowing/reports` | USER |
+| PUT | `/whistleblowing/reports/mine/:id/resolve` | USER |
+| GET | `/whistleblowing/report` | COMPANY_ADMIN |
+| GET/POST/PUT/PATCH | `/whistleblowing/admin/categories` | ADMIN |
+| GET | `/whistleblowing/admin/reports` e `/whistleblowing/admin/reports/:id` | ADMIN |
+
+O RH recebe só totais por categoria da própria empresa, e só se a categoria tiver pelo menos 5 registros. Migration: `1775000000000-CreateWhistleblowing`. Recorte de teste: `npm test -- src/modules/whistleblowing` (o contrato 401 precisa da API em `127.0.0.1:3334`). A suite completa ainda falha em specs antigas de outros módulos.
+
+Documentação de operação no front: `preparame-platform/docs/entregas/pre-7-pre-8-denuncias/OPERACAO-canal-denuncias.md`.
+
 ## 🛠️ Desenvolvimento
 
 ### Problemas Comuns

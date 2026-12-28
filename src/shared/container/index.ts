@@ -11,3 +11,4 @@ import "./repositories/orders";
 import "./repositories/interview";
 import "./repositories/materials";
 import "./repositories/fortuneCookie";
+import "./repositories/whistleblowing";
