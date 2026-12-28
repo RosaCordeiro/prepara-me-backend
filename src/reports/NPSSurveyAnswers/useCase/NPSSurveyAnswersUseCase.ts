@@ -5,14 +5,18 @@ import { SurveyQuestionsRepository } from "@modules/company/infra/typeorm/reposi
 import { SurveyQuestion } from "@modules/company/infra/typeorm/entities/SurveyQuestions";
 import { UsersRepository } from "@modules/accounts/infra/typeorm/repositories/UsersRepository";
 import { UsersRealocatedLogRepository } from "@modules/accounts/infra/typeorm/repositories/UsersRealocatedLogRepository";
+import { VOLUNTARY_REASONS_KEYS } from "./ImportSurveyAnswersBatchUseCase";
 
 class NPSSurveyAnswersUseCase {
-    private surveyQuestionsRepository = new SurveyQuestionsRepository();
-    private usersRealocatedLogRepository = new UsersRealocatedLogRepository();
+    private surveyQuestionsRepository: SurveyQuestionsRepository;
 
     private roleUser: string = "USER";
 
-    async execute({ companyId, area, role, period, unity, dismissalType, gender, etnia, pcd, city, state }: { companyId: string; area: string; role: string; period: string; unity: string; dismissalType: string; gender: string; etnia: string; pcd: string; city: string; state: string }, userId: string) {
+    constructor(surveyQuestionsRepository?: SurveyQuestionsRepository) {
+        this.surveyQuestionsRepository = surveyQuestionsRepository ?? new SurveyQuestionsRepository();
+    }
+
+    async execute({ companyId, area, role, period, periodStart, periodEnd, unity, dismissalType, gender, etnia, pcd, city, state }: { companyId: string; area: string; role: string; period: string; periodStart?: string; periodEnd?: string; unity: string; dismissalType: string; gender: string; etnia: string; pcd: string; city: string; state: string }, userId: string) {
         const areaArray = area ? JSON.parse(area) : [];
         const roleArray = role ? JSON.parse(role) : [];
         const periodArray = period ? JSON.parse(period) : [];
@@ -23,6 +27,10 @@ class NPSSurveyAnswersUseCase {
         const pcdArray = pcd ? JSON.parse(pcd) : [];
         const cityArray = city ? JSON.parse(city) : [];
         const stateArray = state ? JSON.parse(state) : [];
+
+        const isVoluntaryFilter =
+            dismissalTypeArray.length === 1 &&
+            dismissalTypeArray[0] === "voluntary";
 
         const npsSurveyAnswers = new NPSSurveyAnswers();
         const usersRepository = new UsersRepository();
@@ -40,6 +48,11 @@ class NPSSurveyAnswersUseCase {
         let users;
         let result;
 
+        const periodRanges =
+            periodStart || periodEnd
+                ? []
+                : periodArray.map((p: string) => getFirstAndLastDayOfMonth(p));
+
         if (companyId === "TUDO") {
             users = await npsSurveyAnswers.reportAllusers();
         } else if (companyId === "B2B") {
@@ -51,17 +64,21 @@ class NPSSurveyAnswersUseCase {
                 companyId,
                 areaArray,
                 roleArray,
-                periodArray.map((p: string) => getFirstAndLastDayOfMonth(p)),
+                periodRanges,
                 unityArray,
                 dismissalTypeArray,
                 genderArray,
                 etniaArray,
                 pcdArray,
                 cityArray,
-                stateArray
+                stateArray,
+                periodStart ? String(periodStart) : undefined,
+                periodEnd ? String(periodEnd) : undefined
             );
 
-            users = result.map((r: any) => r.user);
+            users = result
+                .map((r: any) => r.user)
+                .filter((user: any) => user != null);
         }
 
         let usersAll = await npsSurveyAnswers.reportAllusers();
@@ -78,10 +95,7 @@ class NPSSurveyAnswersUseCase {
             cityArray.length === 0 &&
             stateArray.length === 0;
 
-        console.log("shouldApplyException", shouldApplyException);
-        console.log("users length", users.length);
-
-        const lessThanFive = this.shouldCheckSurveyLimit(
+        const insufficientSample = this.isSampleInsufficient(
             companyId,
             users,
             undefined,
@@ -89,7 +103,7 @@ class NPSSurveyAnswersUseCase {
         );
 
         return {
-            lessThanFive,
+            insufficientSample,
             laborRisk: this.getLaborRisk(
                 users,
                 companyId,
@@ -101,11 +115,15 @@ class NPSSurveyAnswersUseCase {
                 shouldApplyException
             ),
             nps: this.getNps(users, companyId, shouldApplyException),
-            realocateds: this.getRealocateds(result || users, companyId),
-            returnToWorkCount: await this.getReturnToWorkCount(
-                result || users
-            ),
-            returnToWork: await this.getReturnToWork(result || users),
+            realocateds: insufficientSample
+                ? "Sem informações"
+                : this.getRealocateds(result || users, companyId),
+            returnToWorkCount: insufficientSample
+                ? null
+                : await this.getReturnToWorkCount(result || users),
+            returnToWork: insufficientSample
+                ? "Sem informações"
+                : await this.getReturnToWork(result || users),
 
             termination: this.getTermination(
                 users,
@@ -114,30 +132,38 @@ class NPSSurveyAnswersUseCase {
             ),
             laborIssues: result
                 ? this.getLaborIssues(result, companyId, shouldApplyException)
-                : "N/A",
-            welcomed: result
-                ? this.getWelcomed(result, companyId, users)
-                : "N/A",
+                : "Sem informações",
+            welcomed:
+                result && !insufficientSample
+                    ? this.getWelcomed(result, companyId, users)
+                    : "Sem informações",
             feelingMap: this.getFeelingMap(
                 users,
                 companyId,
                 shouldApplyException
             ),
+            voluntaryReasonsMap: isVoluntaryFilter
+                ? this.getVoluntaryReasonsMap(users, companyId, shouldApplyException)
+                : [],
             shutDown: this.getShutDown(users, companyId, shouldApplyException),
-            realocatedCount: this.getRealocatedsNumber(users),
-            companyQuestions: await this.getAnswersCompanyQuestions(
-                users,
-                companyId
-            ),
+            realocatedCount: insufficientSample
+                ? 0
+                : this.getRealocatedsNumber(users),
+            companyQuestions: insufficientSample
+                ? []
+                : await this.getAnswersCompanyQuestions(users, companyId),
             general: {
                 laborRisk: this.getLaborRisk(usersAll, companyId),
                 brandRisk: this.getBrandRisk(usersAll, companyId),
                 nps: this.getNps(usersAll, companyId),
-                realocateds: `N/A`,
+                realocateds: this.getRealocateds(usersAll, companyId),
                 termination: this.getTermination(usersAll, companyId),
                 laborIssues: this.getLaborIssuesAllUsers(usersAll, companyId),
                 welcomed: this.getWelcomed(usersAll, companyId, users),
                 feelingMap: this.getFeelingMap(usersAll, companyId),
+                voluntaryReasonsMap: isVoluntaryFilter
+                    ? this.getVoluntaryReasonsMap(usersAll, companyId)
+                    : [],
                 shutDown: this.getShutDown(usersAll, companyId),
             },
         };
@@ -145,7 +171,7 @@ class NPSSurveyAnswersUseCase {
 
     getRealocatedsNumber(users: any) {
         const realocateds = users.filter((user: any) => {
-            return user.realocated == "REALOCATED";
+            return user?.realocated == "REALOCATED";
         });
 
         return realocateds.length;
@@ -175,24 +201,35 @@ class NPSSurveyAnswersUseCase {
         return result;
     }
 
-    shouldCheckSurveyLimit(
+    getAnonymityMinRespondents(): number {
+        const raw = process.env.SURVEY_ANONYMITY_MIN_RESPONDENTS;
+        const parsed = raw === undefined || raw === "" ? NaN : Number(raw);
+
+        if (!Number.isFinite(parsed) || parsed < 0) {
+            return 5;
+        }
+
+        return Math.floor(parsed);
+    }
+
+    /**
+     * Returns true when filter-specific metrics must be omitted (sample ≤ X).
+     * ADMIN bypasses the threshold (MVP). COMPANY_ADMIN never bypasses.
+     * EXCEPTION_COMPANY_IDS does not apply to COMPANY_ADMIN.
+     */
+    isSampleInsufficient(
         companyId: string,
         users: any[],
         filterUsers?: any[],
         shouldApplyException: boolean = true
     ): boolean {
-        console.log("ROLE USER", users.length);
         if (!users || users.length === 0) {
             return true;
         }
 
-        console.log("CHECKING SURVEY LIMIT");
-
         if (this.roleUser === "ADMIN") {
             return false;
         }
-
-        console.log("ROLE USER 2", this.roleUser);
 
         const EXCEPTION_COMPANY_IDS = [
             "a62a66b5-2ad4-446d-af44-95679cb9d580",
@@ -202,15 +239,21 @@ class NPSSurveyAnswersUseCase {
             "a6375b9e-b1fa-4eea-a970-fec411693ca9",
         ];
 
-        if (EXCEPTION_COMPANY_IDS.includes(companyId) && shouldApplyException) {
+        if (
+            this.roleUser !== "COMPANY_ADMIN" &&
+            EXCEPTION_COMPANY_IDS.includes(companyId) &&
+            shouldApplyException
+        ) {
             return false;
         }
 
-        console.log("CHEGOU AQUI");
-
         const targetUsers = filterUsers || users;
+        const answeredCount = targetUsers.filter(
+            (user) => user?.surveyAnswered
+        ).length;
+        const minRespondents = this.getAnonymityMinRespondents();
 
-        return targetUsers.filter((user) => user?.surveyAnswered).length <= 5;
+        return answeredCount <= minRespondents;
     }
 
     getLaborRisk(
@@ -219,14 +262,14 @@ class NPSSurveyAnswersUseCase {
         shouldApplyException: boolean = true
     ) {
         if (
-            this.shouldCheckSurveyLimit(
+            this.isSampleInsufficient(
                 companyId,
                 users,
                 undefined,
                 shouldApplyException
             )
         ) {
-            return "N/A";
+            return "Sem informações";
         }
 
         const npsSurveyAnswers = users.filter((npsSurvey: any) => {
@@ -236,7 +279,7 @@ class NPSSurveyAnswersUseCase {
         });
 
         if (npsSurveyAnswers.length === 0) {
-            return "N/A";
+            return "Sem informações";
         }
 
         const laborRisk: number = npsSurveyAnswers.reduce(
@@ -255,14 +298,14 @@ class NPSSurveyAnswersUseCase {
         shouldApplyException: boolean = true
     ) {
         if (
-            this.shouldCheckSurveyLimit(
+            this.isSampleInsufficient(
                 companyId,
                 users,
                 undefined,
                 shouldApplyException
             )
         ) {
-            return "N/A";
+            return "Sem informações";
         }
         const lastAnswers: any[] = [];
 
@@ -303,53 +346,31 @@ class NPSSurveyAnswersUseCase {
         companyId: any,
         shouldApplyException: boolean = true
     ) {
-        console.log("-- [getLaborIssues] INPUT users:", users?.length);
-        console.log("-- [getLaborIssues] roleUser:", this.roleUser);
-        console.log("-- [getLaborIssues] shouldApplyException:", shouldApplyException);
-
-
-        if (this.roleUser === "ADMIN" || this.roleUser === "COMPANY_ADMIN") {
-            console.log("-- ADMIN / COMPANY_ADMIN ignoram anonimato");
+        if (this.roleUser === "ADMIN") {
             shouldApplyException = false;
         }
-
 
         const normalizedUsers = users.map((employee: any) => {
             if (employee?.user) return employee.user;
             return employee;
         });
 
-        console.log(
-            "-- [getLaborIssues] normalizedUsers (users reais extraídos):",
-            normalizedUsers.length
-        );
-
-
         const filterUsers = normalizedUsers.filter((user: any) => user?.id);
 
-        console.log(
-            "-- [getLaborIssues] filterUsers (válidos para cálculo):",
-            filterUsers.length
-        );
-
-
         if (
-            shouldApplyException &&
-            this.shouldCheckSurveyLimit(companyId, filterUsers, undefined, shouldApplyException)
+            this.isSampleInsufficient(
+                companyId,
+                filterUsers,
+                undefined,
+                shouldApplyException
+            )
         ) {
-
-            return "N/A";
+            return "Sem informações";
         }
-
 
         const laborRiskAlerts = filterUsers.filter((user: any) => {
             return user?.laborRiskAlert === "ALERT";
         });
-
-        console.log(
-            `-- [getLaborIssues] ALERTS: ${laborRiskAlerts.length}/${filterUsers.length}`
-        );
-
 
         return (
             ((laborRiskAlerts.length / filterUsers.length) * 100).toFixed(2) + "%"
@@ -357,8 +378,8 @@ class NPSSurveyAnswersUseCase {
     }
 
     getLaborIssuesAllUsers(users: any, companyId: any) {
-        if (this.shouldCheckSurveyLimit(companyId, users)) {
-            return "N/A";
+        if (this.isSampleInsufficient(companyId, users)) {
+            return "Sem informações";
         }
 
         const filteredUsers = users.filter((user: any) => {
@@ -378,14 +399,14 @@ class NPSSurveyAnswersUseCase {
         shouldApplyException: boolean = true
     ) {
         if (
-            this.shouldCheckSurveyLimit(
+            this.isSampleInsufficient(
                 companyId,
                 users,
                 undefined,
                 shouldApplyException
             )
         ) {
-            return "N/A";
+            return "Sem informações";
         }
         const npsSurveyAnswers = users.filter((npsSurvey: any) => {
             if (npsSurvey) {
@@ -394,7 +415,7 @@ class NPSSurveyAnswersUseCase {
         });
 
         if (npsSurveyAnswers.length === 0) {
-            return "N/A";
+            return "Sem informações";
         }
 
         let brandRisk: number = npsSurveyAnswers.reduce(
@@ -409,14 +430,14 @@ class NPSSurveyAnswersUseCase {
 
     getNps(users: any, companyId: any, shouldApplyException: boolean = true) {
         if (
-            this.shouldCheckSurveyLimit(
+            this.isSampleInsufficient(
                 companyId,
                 users,
                 undefined,
                 shouldApplyException
             )
         ) {
-            return "N/A";
+            return "Sem informações";
         }
         /*  try { */
         //fazer um if para verificar diferente de undefined e de zero
@@ -432,7 +453,7 @@ class NPSSurveyAnswersUseCase {
             //se nao voce para aqui
         }).length;
         if (countUsersResponded === 0) {
-            return "N/A";
+            return "Sem informações";
         }
 
         const result = users.reduce(
@@ -471,10 +492,9 @@ class NPSSurveyAnswersUseCase {
     }
 
     getRealocateds(users: any, companyId: any) {
-        const filterUsers = users[0]?.user
-            ? users.filter((employee: any) => employee.userId)
-            : users;
-        console.log("FILTER USERS", filterUsers);
+        const filterUsers = users[0]?.user !== undefined
+            ? users.filter((employee: any) => employee.userId && employee.user)
+            : users.filter((user: any) => user != null);
 
         if (filterUsers.length === 0) {
             return "0%";
@@ -490,34 +510,31 @@ class NPSSurveyAnswersUseCase {
         );
     }
 
-    private extractUserIds(users: any): string[] {
-        const filterUsers = users[0]?.user
-            ? users.filter((employee: any) => employee.userId)
-            : users;
-
-        return filterUsers
-            .map((item: any) => item.user?.id || item.userId || item.id)
-            .filter(Boolean);
+    private getUsersWithAccount(users: any[]): any[] {
+        return users[0]?.user !== undefined
+            ? users.filter((employee: any) => employee.userId && employee.user)
+            : users.filter((user: any) => user != null);
     }
 
-    async getReturnToWorkCount(users: any): Promise<number> {
-        const userIds = this.extractUserIds(users);
-        return this.usersRealocatedLogRepository.countDistinctUsersWithReturnLogs(
+    async getReturnToWorkCount(users: any[]): Promise<number> {
+        const userIds = this.getUsersWithAccount(users)
+            .map((item: any) => item.user?.id || item.id)
+            .filter(Boolean);
+
+        return new UsersRealocatedLogRepository().countDistinctUsersWithReturnLogs(
             userIds
         );
     }
 
-    async getReturnToWork(users: any): Promise<string> {
-        const filterUsers = users[0]?.user
-            ? users.filter((employee: any) => employee.userId)
-            : users;
+    async getReturnToWork(users: any[]): Promise<string> {
+        const total = this.getUsersWithAccount(users).length;
 
-        if (filterUsers.length === 0) {
+        if (total === 0) {
             return "0%";
         }
 
         const count = await this.getReturnToWorkCount(users);
-        return ((count / filterUsers.length) * 100).toFixed(2) + "%";
+        return ((count / total) * 100).toFixed(2) + "%";
     }
 
     getWelcomed(empployee: CompanyEmployee[], companyId: any, users: any) {
@@ -530,7 +547,7 @@ class NPSSurveyAnswersUseCase {
 
     getFeelingMap(users: any, companyId: any, shouldApplyException: boolean = true) {
         if (
-            this.shouldCheckSurveyLimit(
+            this.isSampleInsufficient(
                 companyId,
                 users,
                 undefined,
@@ -556,6 +573,8 @@ class NPSSurveyAnswersUseCase {
 
             if (Array.isArray(feelingsMap)) {
                 feelingsMap.forEach((feelingMapped) => {
+                    if (!feelingMapped.checked) return;
+
                     const findFeeling = feelingsMapData.findIndex(
                         (feelingInserted) => {
                             return (
@@ -587,9 +606,67 @@ class NPSSurveyAnswersUseCase {
         return feelingsMapData;
     }
 
+    getVoluntaryReasonsMap(
+        users: any,
+        companyId: any,
+        shouldApplyException: boolean = true
+    ) {
+        if (
+            this.isSampleInsufficient(
+                companyId,
+                users,
+                undefined,
+                shouldApplyException
+            )
+        ) {
+            return [];
+        }
+
+        const reasonsMapData: any[] = [];
+
+        const usersResponded = users.filter(
+            (user: any) => user?.surveyAnswered === true && user?.dismissalReasonsJSON
+        );
+
+        for (const user of usersResponded) {
+            const reasonsMap = JSON.parse(user.dismissalReasonsJSON);
+
+            if (Array.isArray(reasonsMap)) {
+                reasonsMap.forEach((reasonMapped: any) => {
+                    if (!reasonMapped.checked) return;
+
+                    const findReason = reasonsMapData.findIndex(
+                        (r) => r.reason === reasonMapped.reason
+                    );
+
+                    if (findReason >= 0) {
+                        reasonsMapData[findReason].count++;
+                    } else {
+                        reasonsMapData.push({ reason: reasonMapped.reason, count: 1 });
+                    }
+                });
+            }
+        }
+
+        VOLUNTARY_REASONS_KEYS.forEach((key) => {
+            if (!reasonsMapData.find((r) => r.reason === key)) {
+                reasonsMapData.push({ reason: key, count: 0 });
+            }
+        });
+
+        const total = usersResponded.length || 1;
+        reasonsMapData.forEach((r) => {
+            r.count = ((r.count / total) * 100).toFixed(2);
+        });
+
+        reasonsMapData.sort((a, b) => parseFloat(b.count) - parseFloat(a.count));
+
+        return reasonsMapData;
+    }
+
     getShutDown(users: any, companyId: any, shouldApplyException: boolean = true) {
         if (
-            this.shouldCheckSurveyLimit(
+            this.isSampleInsufficient(
                 companyId,
                 users,
                 undefined,
