@@ -78,4 +78,29 @@ describe("Send Forgot Mail", () => {
 
         expect(tokenGenerated).toHaveBeenCalled();
     });
+
+    it("should warn when the e-mail could not be sent", async () => {
+        jest.spyOn(mailProvider, "sendMail").mockRejectedValue(
+            new Error("smtp fora")
+        );
+        const log = jest.spyOn(console, "error").mockImplementation();
+
+        await usersRepositoryInMemory.create({
+            name: "User Test",
+            username: "User Test",
+            email: "user@test.com",
+            password: "1234",
+            documentId: "00000000000",
+            status: UserStatusEnum.ACTIVE,
+            type: UserTypeEnum.USER,
+            realocated: UserRealocatedEnum.NOT_REALOCATED,
+            expiresDate: new Date(),
+            periodTest: new Date(),
+        });
+
+        await expect(
+            sendForgotPasswordMailUseCase.execute("user@test.com")
+        ).rejects.toMatchObject({ statusCode: 503 });
+        log.mockRestore();
+    });
 });

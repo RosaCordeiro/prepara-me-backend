@@ -52,12 +52,21 @@ class SendForgotPasswordMailUseCase {
             link: `${process.env.FORGOT_MAIL_URL}#/password/reset/${token}`,
         };
 
-        await this.mailProvider.sendMail(
-            email,
-            "Recuperação de senha",
-            variables,
-            templatePath
-        );
+        try {
+            await this.mailProvider.sendMail(
+                email,
+                "Recuperação de senha",
+                variables,
+                templatePath
+            );
+        } catch (error) {
+            console.error("Falha ao enviar recuperacao de senha:", error?.message);
+
+            throw new AppError(
+                "Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.",
+                503
+            );
+        }
     }
 }
 

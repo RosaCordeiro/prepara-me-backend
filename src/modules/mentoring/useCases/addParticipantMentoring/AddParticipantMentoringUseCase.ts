@@ -2,6 +2,7 @@ import { IUsersRepository } from "@modules/accounts/repositories/IUsersRepositor
 import { ICreateMentoringDTO } from "@modules/mentoring/dtos/ICreateMentoring";
 import { MentoringRepository } from "@modules/mentoring/infra/typeorm/repository/MentoringRepository";
 import { IMailProvider } from "@shared/container/providers/MailProvider/IMailProvider";
+import { sendMailInBackground } from "@shared/container/providers/MailProvider/sendMailInBackground";
 import { IScheduleProvider } from "@shared/container/providers/ScheduleProvider/IScheduleProvider";
 import { IStorageProvider } from "@shared/container/providers/StorageProvider/IStorageProvider";
 import { AppError } from "@shared/errors/AppError";
@@ -90,7 +91,8 @@ class AddParticipantMentoringUseCase {
                 link: mentoringObj.linkMeet,
             };
 
-            void this.mailProvider.sendMail(
+            sendMailInBackground(
+                this.mailProvider,
                 user.email,
                 "Confirmação de participação em mentoria",
                 variables,

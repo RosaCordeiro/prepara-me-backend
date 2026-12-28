@@ -8,6 +8,7 @@ import { SpecialistSchedule } from "@modules/specialists/infra/typeorm/entities/
 import { ISpecialistSchedulesRepository } from "@modules/specialists/repositories/ISpecialistSchedulesRepository";
 import { IDateProvider } from "@shared/container/providers/DateProvider/IDateProvider";
 import { IMailProvider } from "@shared/container/providers/MailProvider/IMailProvider";
+import { sendMailInBackground } from "@shared/container/providers/MailProvider/sendMailInBackground";
 import { IScheduleProvider } from "@shared/container/providers/ScheduleProvider/IScheduleProvider";
 import { AppError } from "@shared/errors/AppError";
 import { formatDateToString } from "@utils/formatDate";
@@ -232,7 +233,8 @@ class CreateSpecialistScheduleUseCase {
                                 link: hangoutLink,
                             };
 
-                            void this.mailProvider.sendMail(
+                            sendMailInBackground(
+                                this.mailProvider,
                                 user.email,
                                 "Confirmação de participação em mentoria",
                                 variables,

@@ -10,6 +10,7 @@ import { ISpecialistSchedulesCancelRepository } from "@modules/specialists/repos
 import { ISpecialistSchedulesRepository } from "@modules/specialists/repositories/ISpecialistSchedulesRepository";
 import { IDateProvider } from "@shared/container/providers/DateProvider/IDateProvider";
 import { IMailProvider } from "@shared/container/providers/MailProvider/IMailProvider";
+import { sendMailInBackground } from "@shared/container/providers/MailProvider/sendMailInBackground";
 import { IScheduleProvider } from "@shared/container/providers/ScheduleProvider/IScheduleProvider";
 import { AppError } from "@shared/errors/AppError";
 import { formatDateToString } from "@utils/formatDate";
@@ -77,15 +78,19 @@ class CancelSpecialistScheduleUseCase {
         console.log('Agenda', specialistSchedule);
 
         if (specialistSchedule.scheduleEventId) {
-            try {
-                this.scheduleGoogle.cancelScheduledEvent(
+            // Sem o catch, uma falha do Google vira rejeicao nao tratada e encerra a API.
+            this.scheduleGoogle
+                .cancelScheduledEvent(
                     "primary",
                     specialistSchedule.scheduleEventId
+                )
+                .then(() => console.log("Evento cancelado no Google"))
+                .catch((error) =>
+                    console.error(
+                        "Falha ao cancelar evento no Google:",
+                        error?.message
+                    )
                 );
-                console.log('Evento cancelado no Google');
-            } catch (error) {
-                console.log("error", error);
-            }
         }
 
         const userId = specialistSchedule.userId;
@@ -105,7 +110,8 @@ class CancelSpecialistScheduleUseCase {
                     "mentoringCancel.hbs"
                 );
 
-                void this.mailProvider.sendMail(
+                sendMailInBackground(
+                    this.mailProvider,
                     specialistSchedule.user.email,
                     "Cancelamento de Mentoria",
                     {
@@ -117,7 +123,8 @@ class CancelSpecialistScheduleUseCase {
                     templatePath
                 );
 
-                void this.mailProvider.sendMail(
+                sendMailInBackground(
+                    this.mailProvider,
                     specialistSchedule.specialist.user.email,
                     "Cancelamento de Mentoria",
                     {

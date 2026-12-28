@@ -2,6 +2,7 @@ import { IUsersRepository } from "@modules/accounts/repositories/IUsersRepositor
 import { ICreateMentoringDTO } from "@modules/mentoring/dtos/ICreateMentoring";
 import { MentoringRepository } from "@modules/mentoring/infra/typeorm/repository/MentoringRepository";
 import { IMailProvider } from "@shared/container/providers/MailProvider/IMailProvider";
+import { sendMailInBackground } from "@shared/container/providers/MailProvider/sendMailInBackground";
 import { IScheduleProvider } from "@shared/container/providers/ScheduleProvider/IScheduleProvider";
 import { IStorageProvider } from "@shared/container/providers/StorageProvider/IStorageProvider";
 import { AppError } from "@shared/errors/AppError";
@@ -37,7 +38,8 @@ class ReminderMentoringUseCase {
                 };
                 //parte que imprime dessa maneira no console title: "jsijasijas" por exemplo
                 await new Promise((resolve) => setTimeout(resolve, 1000));
-                void this.mailProvider.sendMail(
+                sendMailInBackground(
+                    this.mailProvider,
                     email,
                     `Lembrete: mentoria de recolocação ${
                         mentoring.type === "1" ? "em 1 hora" : "amanhã"
