@@ -4,6 +4,7 @@ import { IUpdateCompanyEmployeeDTO } from "../dtos/IUpdateCompanyEmployeeDTO";
 import { IGetParametersResponseDTO } from "../dtos/IGetParametersResponseDTO";
 import { DismissalTypeEnum } from "../enums/DismissalTypeEnum";
 import { CompanyEmployee } from "../infra/typeorm/entities/CompanyEmployee";
+import { ListFilter } from "@utils/listFilter";
 
 interface IRequestFind {
     companyId?: string;
@@ -14,15 +15,16 @@ interface IRequestFind {
     phone?: string;
     email?: string;
     id?: string;
-    department?: string;
-    dismissalType?: DismissalTypeEnum;
+    department?: ListFilter;
+    unity?: ListFilter;
+    dismissalType?: DismissalTypeEnum | string[];
     companyName?: string;
     openToWork?: boolean;
-    segmentId?: string;
-    subsegmentId?: string;
-    position?: string;
-    city?: string;
-    state?: string;
+    segmentId?: ListFilter;
+    subsegmentId?: ListFilter;
+    position?: ListFilter;
+    city?: ListFilter;
+    state?: ListFilter;
     excludeCompanyId?: string;
 }
 

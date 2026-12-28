@@ -4,6 +4,7 @@ import { ListCompanyEmployeeUseCase } from "./ListCompanyEmployeeUseCase";
 import { UsersRepository } from "@modules/accounts/infra/typeorm/repositories/UsersRepository";
 import { UserTypeEnum } from "@modules/accounts/enums/UserTypeEnum";
 import { AppError } from "@shared/errors/AppError";
+import { parseListFilter } from "@utils/listFilter";
 
 class ListCompanyEmployeeController {
     async handle(request: Request, response: Response): Promise<Response> {
@@ -18,6 +19,7 @@ class ListCompanyEmployeeController {
             companyId,
             notUserId,
             department,
+            unity,
             dismissalType,
             companyName,
             openToWork,
@@ -55,13 +57,14 @@ class ListCompanyEmployeeController {
             email,
             companyId,
             id,
-            department,
-            dismissalType,
+            department: parseListFilter(department),
+            unity: parseListFilter(unity),
+            dismissalType: parseListFilter(dismissalType),
             companyName,
             openToWork,
-            position,
-            city,
-            state,
+            position: parseListFilter(position),
+            city: parseListFilter(city),
+            state: parseListFilter(state),
         });
 
         return response.status(200).send(companyEmployees);
@@ -103,12 +106,12 @@ class ListCompanyEmployeeController {
         );
 
         const companyEmployees = await listCompanyEmployeeUseCase.execute({
-            position,
-            department,
-            city,
-            state,
-            segmentId,
-            subsegmentId,
+            position: parseListFilter(position),
+            department: parseListFilter(department),
+            city: parseListFilter(city),
+            state: parseListFilter(state),
+            segmentId: parseListFilter(segmentId),
+            subsegmentId: parseListFilter(subsegmentId),
             excludeCompanyId,
             openToWork: true,
         });

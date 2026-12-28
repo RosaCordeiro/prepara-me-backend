@@ -15,6 +15,7 @@ import {
     formatDateTimeToISO,
     getFirstAndLastDayOfMonth,
 } from "@utils/formatDate";
+import { andWhereIn, andWherePlaceIn, ListFilter } from "@utils/listFilter";
 
 class CompanyEmployeesRepository implements ICompanyEmployeesRepository {
     private repository: Repository<CompanyEmployee>;
@@ -341,6 +342,7 @@ class CompanyEmployeesRepository implements ICompanyEmployeesRepository {
         companyId,
         id,
         department,
+        unity,
         dismissalType,
         companyName,
         openToWork,
@@ -359,15 +361,16 @@ class CompanyEmployeesRepository implements ICompanyEmployeesRepository {
         email?: string;
         companyId?: string;
         id?: string;
-        department?: string;
-        dismissalType?: string;
+        department?: ListFilter;
+        unity?: ListFilter;
+        dismissalType?: ListFilter;
         companyName?: string;
         openToWork?: boolean;
-        segmentId?: string;
-        subsegmentId?: string;
-        position?: string;
-        city?: string;
-        state?: string;
+        segmentId?: ListFilter;
+        subsegmentId?: ListFilter;
+        position?: ListFilter;
+        city?: ListFilter;
+        state?: ListFilter;
         excludeCompanyId?: string;
     }): Promise<ICompanyEmployeeResponseDTO[]> {
         const companyEmployeesQuery = this.repository
@@ -432,34 +435,53 @@ class CompanyEmployeesRepository implements ICompanyEmployeesRepository {
                 });
             }
 
-            if (department && !openToWork) {
+            if (Array.isArray(department)) {
+                andWhereIn(companyEmployeesQuery, "ce.department", "departments", department);
+            } else if (department && !openToWork) {
                 companyEmployeesQuery.andWhere("ce.department = :department", {
                     department: department,
                 });
             }
 
-            if (position) {
+            if (Array.isArray(unity)) {
+                andWhereIn(companyEmployeesQuery, "ce.unity", "unities", unity);
+            } else if (unity) {
+                companyEmployeesQuery.andWhere("ce.unity ILIKE :unity", {
+                    unity: `%${unity}%`,
+                });
+            }
+
+            if (Array.isArray(position)) {
+                andWhereIn(companyEmployeesQuery, "ce.position", "positions", position);
+            } else if (position) {
                 companyEmployeesQuery.andWhere("ce.position ILIKE :position", {
                     position: `%${position}%`,
                 });
             }
 
-            if (city) {
+            if (Array.isArray(city)) {
+                andWherePlaceIn(companyEmployeesQuery, "ce.city", "cities", city);
+            } else if (city) {
                 companyEmployeesQuery.andWhere("ce.city ILIKE :city", {
                     city: `%${city}%`,
                 });
             }
 
-            if (state) {
+            if (Array.isArray(state)) {
+                andWherePlaceIn(companyEmployeesQuery, "ce.state", "states", state);
+            } else if (state) {
                 companyEmployeesQuery.andWhere("ce.state ILIKE :state", {
                     state: `%${state}%`,
                 });
             }
 
             if (dismissalType) {
-                companyEmployeesQuery.andWhere("ce.dismissalType = :dismissalType", {
-                    dismissalType: dismissalType,
-                });
+                andWhereIn(
+                    companyEmployeesQuery,
+                    "ce.dismissalType",
+                    "dismissalTypes",
+                    [].concat(dismissalType)
+                );
             }
 
             if (companyName) {
@@ -476,15 +498,21 @@ class CompanyEmployeesRepository implements ICompanyEmployeesRepository {
             }
 
             if (segmentId) {
-                companyEmployeesQuery.andWhere("c.segmentId = :segmentId", {
-                    segmentId,
-                });
+                andWhereIn(
+                    companyEmployeesQuery,
+                    "c.segmentId",
+                    "segmentIds",
+                    [].concat(segmentId)
+                );
             }
 
             if (subsegmentId) {
-                companyEmployeesQuery.andWhere("c.subsegmentId = :subsegmentId", {
-                    subsegmentId,
-                });
+                andWhereIn(
+                    companyEmployeesQuery,
+                    "c.subsegmentId",
+                    "subsegmentIds",
+                    [].concat(subsegmentId)
+                );
             }
 
             if (openToWork) {
@@ -500,7 +528,7 @@ class CompanyEmployeesRepository implements ICompanyEmployeesRepository {
                         { realocatedStatus: "REALOCATED" }
                     );
 
-                if (department) {
+                if (department && !Array.isArray(department)) {
                     companyEmployeesQuery.andWhere(
                         "ce.department ILIKE :departmentOtw",
                         { departmentOtw: `%${department}%` }

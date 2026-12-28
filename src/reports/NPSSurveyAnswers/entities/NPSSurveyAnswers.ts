@@ -1,5 +1,6 @@
 import { CompanyEmployee } from "@modules/company/infra/typeorm/entities/CompanyEmployee";
 import { formatDate, formatDateTimeToISO } from "@utils/formatDate";
+import { andWhereIn, andWherePlaceIn } from "@utils/listFilter";
 import { getRepository, Repository } from "typeorm";
 
 class NPSSurveyAnswers {
@@ -36,15 +37,11 @@ class NPSSurveyAnswers {
 
 
         if (area.length > 0) {
-            NPSSurveyAnswers.andWhere(
-                `ce.department IN (${area.map((a) => `'${a}'`).join(",")})`
-            );
+            andWhereIn(NPSSurveyAnswers, "ce.department", "areas", area);
         }
 
         if (role.length > 0) {
-            NPSSurveyAnswers.andWhere(
-                `ce.position IN (${role.map((r) => `'${r}'`).join(",")})`
-            );
+            andWhereIn(NPSSurveyAnswers, "ce.position", "roles", role);
         }
 
         if (periodStart || periodEnd) {
@@ -55,7 +52,8 @@ class NPSSurveyAnswers {
                 ? `${periodEnd} 23:59:59`
                 : "2999-12-31 23:59:59";
             NPSSurveyAnswers.andWhere(
-                `ce.entryDate BETWEEN '${start}' AND '${end}'`
+                "ce.entryDate BETWEEN :start AND :end",
+                { start, end }
             );
         } else if (period.length > 0) {
             NPSSurveyAnswers.andWhere(`(${period
@@ -70,27 +68,19 @@ class NPSSurveyAnswers {
         }
 
         if (unity.length > 0) {
-            NPSSurveyAnswers.andWhere(
-                `ce.unity IN (${unity.map((u) => `'${u}'`).join(",")})`
-            );
+            andWhereIn(NPSSurveyAnswers, "ce.unity", "unities", unity);
         }
 
         if (dismissalType.length > 0) {
-            NPSSurveyAnswers.andWhere(
-                `ce.dismissalType IN (${dismissalType.map((dt) => `'${dt}'`).join(",")})`
-            );
+            andWhereIn(NPSSurveyAnswers, "ce.dismissalType", "dismissalTypes", dismissalType);
         }
 
         if (gender.length > 0) {
-            NPSSurveyAnswers.andWhere(
-                `ce.gender IN (${gender.map((g) => `'${g}'`).join(",")})`
-            );
+            andWhereIn(NPSSurveyAnswers, "ce.gender", "genders", gender);
         }
 
         if (etnia.length > 0) {
-            NPSSurveyAnswers.andWhere(
-                `ce.etnia IN (${etnia.map((e) => `'${e}'`).join(",")})`
-            );
+            andWhereIn(NPSSurveyAnswers, "ce.etnia", "etnias", etnia);
         }
 
         if (pcd.length > 0) {
@@ -101,15 +91,11 @@ class NPSSurveyAnswers {
         }
 
         if (city.length > 0) {
-            NPSSurveyAnswers.andWhere(
-                `ce.city IN (${city.map((c) => `'${c}'`).join(",")})`
-            );
+            andWherePlaceIn(NPSSurveyAnswers, "ce.city", "cities", city);
         }
 
         if (state.length > 0) {
-            NPSSurveyAnswers.andWhere(
-                `ce.state IN (${state.map((s) => `'${s}'`).join(",")})`
-            );
+            andWherePlaceIn(NPSSurveyAnswers, "ce.state", "states", state);
         }
 
         const companyUsers = await NPSSurveyAnswers.getMany();

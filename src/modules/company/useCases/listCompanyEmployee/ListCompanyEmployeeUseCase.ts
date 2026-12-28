@@ -1,4 +1,5 @@
 import { ICompanyEmployeesRepository } from "@modules/company/repositories/ICompanyEmployeesRepository";
+import { ListFilter } from "@utils/listFilter";
 import { inject, injectable } from "tsyringe";
 
 type ListCompanyEmployeeInput = {
@@ -10,15 +11,16 @@ type ListCompanyEmployeeInput = {
     email?: string;
     companyId?: string;
     id?: string;
-    department?: string;
-    dismissalType?: string;
+    department?: ListFilter;
+    unity?: ListFilter;
+    dismissalType?: ListFilter;
     companyName?: string;
     openToWork?: boolean | string;
-    segmentId?: string;
-    subsegmentId?: string;
-    position?: string;
-    city?: string;
-    state?: string;
+    segmentId?: ListFilter;
+    subsegmentId?: ListFilter;
+    position?: ListFilter;
+    city?: ListFilter;
+    state?: ListFilter;
     excludeCompanyId?: string;
 };
 
@@ -39,6 +41,7 @@ class ListCompanyEmployeeUseCase {
         companyId,
         id,
         department,
+        unity,
         dismissalType,
         companyName,
         openToWork,
@@ -59,6 +62,7 @@ class ListCompanyEmployeeUseCase {
             companyId,
             id,
             department,
+            unity,
             dismissalType: dismissalType as any,
             companyName,
             openToWork: openToWork === true || openToWork === "true",
