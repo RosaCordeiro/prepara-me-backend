@@ -69,8 +69,6 @@ class CreateUserUseCase {
             }
         }
 
-        console.log("userFind", userFind);
-
         let passwordHash = "";
 
         if (!userFind) {
@@ -118,8 +116,6 @@ class CreateUserUseCase {
             subscribeToken,
             companyNameSignIn: companyNameSignIn ?? "",
         });
-
-        console.log("userCreated", userCreated);
 
         if (
             userCreated &&

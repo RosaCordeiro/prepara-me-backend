@@ -37,7 +37,6 @@ class ReminderMentoringUseCase {
                 };
                 //parte que imprime dessa maneira no console title: "jsijasijas" por exemplo
                 await new Promise((resolve) => setTimeout(resolve, 1000));
-                console.log("Enviando e-mail", variables);
                 void this.mailProvider.sendMail(
                     email,
                     `Lembrete: mentoria de recolocação ${

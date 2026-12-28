@@ -35,16 +35,12 @@ class SESMailProvider implements IMailProvider {
         variables: any,
         path: string
     ): Promise<void> {
-        console.log('info sendMail - SESMailProvider', { to, subject, variables, path });
-        
         const templateFileContent = fs.readFileSync(path).toString("utf-8");
 
         const templateParse = handlebars.compile(templateFileContent);
 
         const templateHTML = templateParse(variables);
 
-        console.log('templateHTML - SESMailProvider', templateHTML);
-        
         this.createBox();
         
         if (process.env.SEND_EMAILS === "true") {
@@ -54,7 +50,7 @@ class SESMailProvider implements IMailProvider {
                 subject,
                 html: templateHTML,
             });
-            console.log('result sendMail - SESMailProvider', result);
+            console.log('E-mail enviado - SESMailProvider', result.messageId);
             
         } else {
             fs.writeFileSync(`template-${to}.html`, templateHTML);

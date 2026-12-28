@@ -164,14 +164,10 @@ class CreateCompanyEmployeeBatchUseCase {
                     linkedinUrl: row[16] || null,
                 });
 
-            console.log("companyEmployeeCreated", companyEmployeeCreated);
-
             const passwordHash = await hash(
                 companyEmployeeCreated.documentId.toString(),
                 8
             );
-
-            console.log("passwordHash", passwordHash);
 
             const userCreated = await this.usersRepository.create({
                 name: companyEmployeeCreated.name,
@@ -193,8 +189,6 @@ class CreateCompanyEmployeeBatchUseCase {
                 periodTest: new Date(),
                 subscribeToken: companyEmployeeCreated.subscribeToken,
             });
-
-            console.log("userCreated", userCreated);
 
             companyEmployeeCreated =
                 await this.companyEmployeesRepository.create({
@@ -220,8 +214,6 @@ class CreateCompanyEmployeeBatchUseCase {
                     state: companyEmployeeCreated.state,
                     linkedinUrl: companyEmployeeCreated.linkedinUrl,
                 });
-
-            console.log("companyEmployeeCreated", companyEmployeeCreated);
 
             const planModel = plans.find(
                 (p) => p.name.trim() === row[8].trim()

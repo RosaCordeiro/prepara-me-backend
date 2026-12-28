@@ -34,11 +34,7 @@ class AuthenticateUserUseCase {
     ) {}
 
     async execute({ login, password }: IRequest): Promise<ITokenResponse> {
-        console.log(login, password);
-
         let user = await this.userRepository.findByEmail(login);
-
-        console.log(user);
 
         if (!user) {
             user = await this.userRepository.findByDocument(login);
@@ -49,8 +45,6 @@ class AuthenticateUserUseCase {
         }
 
         const passwordMatch = await compare(password, user.password);
-
-        console.log(passwordMatch);
 
         if (!passwordMatch) {
             throw new AppError("Email or Password incorrect.");
@@ -84,11 +78,13 @@ class AuthenticateUserUseCase {
             newUser.companyNameSignIn !== ""
         ) {
             const companyPageRepository = new CompanyPageRepository();
-            const response = await companyPageRepository.findByName(
+            const companyPage = await companyPageRepository.findByName(
                 user.companyNameSignIn
             );
 
-            newUser.companyNameSignInLogo = `${process.env.AWS_BUCKET_URL}/company/${response.logoInternal}`;
+            if (companyPage && companyPage.logoInternal) {
+                newUser.companyNameSignInLogo = `${process.env.AWS_BUCKET_URL}/company/${companyPage.logoInternal}`;
+            }
         }
         return {
             refresh_token,

@@ -40,32 +40,6 @@ class UsersRepository implements IUsersRepository {
         subscribeToken,
         companyNameSignIn,
     }: ICreateUserDTO): Promise<User> {
-        console.log("user object", {
-            id,
-            name,
-            username,
-            email,
-            password,
-            documentId,
-            type,
-            status,
-            avatar,
-            NPSSurvey,
-            laborRisk,
-            surveyAnswered,
-            companyId,
-            realocated,
-            feelingsMapJSON,
-            brandRisk,
-            laborRiskJSON,
-            brandRiskJSON,
-            surveyQuestion,
-            laborRiskAlert,
-            expiresDate,
-            periodTest,
-            subscribeToken,
-            companyNameSignIn,
-        });
         const user = this.repository.create({
             id,
             name,
@@ -100,8 +74,6 @@ class UsersRepository implements IUsersRepository {
 
     async findByEmail(email: string): Promise<User> {
         const user = await this.repository.findOne({ email });
-
-        console.log("user", user);
 
         return user;
     }

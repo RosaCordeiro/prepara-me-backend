@@ -24,17 +24,6 @@ class SendGridProvider implements IMailProvider {
     ): Promise<void> {
         sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
-        const msg = {
-            to: to,
-            from: "Prepara.me - Agendamento <contato@prepara.me>",
-            subject: subject,
-            text: "and easy to do anywhere, even with Node.js",
-            html: "<strong>and easy to do anywhere, even with Node.js</strong>",
-        };
-
-        console.log('info sendMail - SendGridProvider', msg);
-        
-
         this.client
             .sendMail({
                 to: to,

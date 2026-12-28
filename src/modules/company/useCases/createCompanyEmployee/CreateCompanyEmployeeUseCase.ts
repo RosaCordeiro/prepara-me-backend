@@ -47,33 +47,6 @@ class CreateCompanyEmployeeUseCase {
         linkedinUrl,
         showLinkedinInRelocationProgram,
     }: ICreateCompanyEmployeeDTO): Promise<CompanyEmployee> {
-        console.log({
-            companyId,
-            documentId,
-            name,
-            subscribeToken,
-            userId,
-            phone,
-            email,
-            id,
-            easyRegister,
-            entryDate,
-            position,
-            department,
-            plan,
-            unity,
-            accepted,
-            packageDeclined,
-            dismissalType,
-            gender,
-            etnia,
-            pcd,
-            city,
-            state,
-            linkedinUrl,
-            showLinkedinInRelocationProgram,
-        });
-
         if (!name) {
             throw new AppError("Name can't be null");
         }
@@ -278,28 +251,6 @@ class CreateCompanyEmployeeUseCase {
             } else {
                 newEmail = email;
             }
-
-            console.log("Dados do usuário cadastrado a partir do funcionário", {
-                name: companyEmployeeCreated.name,
-                username: companyEmployeeCreated.name,
-                email: newEmail,
-                password: passwordHash,
-                documentId: companyEmployeeCreated.documentId,
-                type: UserTypeEnum.USER,
-                status: UserStatusEnum.ACTIVE,
-                NPSSurvey: 0,
-                laborRisk: 0,
-                surveyAnswered: false,
-                companyId,
-                realocated: UserRealocatedEnum.NOT_REALOCATED,
-                laborRiskAlert: UserLaborRiskAlertEnum.NORMAL,
-                expiresDate: new Date(
-                    new Date().setMonth(new Date().getMonth() + 3)
-                ),
-                periodTest: new Date(),
-                subscribeToken: companyEmployeeCreated.subscribeToken,
-                dismissalType: companyEmployeeCreated.dismissalType,
-            });
 
             const userCreated = await this.usersRepository.create({
                 name: companyEmployeeCreated.name,
