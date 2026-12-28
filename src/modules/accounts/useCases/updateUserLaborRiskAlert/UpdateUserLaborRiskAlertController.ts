@@ -6,7 +6,7 @@ class UpdateUserLaborRiskAlertController {
     async handle(request: Request, response: Response): Promise<Response> {
         const { id } = request.user;
 
-        const { laborRiskAlert } = request.body;
+        const { laborRiskAlert, question } = request.body;
 
         const updateUserLaborRiskAlertUseCase = container.resolve(
             UpdateUserLaborRiskAlertUseCase
@@ -15,6 +15,7 @@ class UpdateUserLaborRiskAlertController {
         await updateUserLaborRiskAlertUseCase.execute({
             user_id: id,
             laborRiskAlert: laborRiskAlert,
+            question,
         });
 
         return response.status(204).send();

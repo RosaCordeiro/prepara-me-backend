@@ -30,9 +30,18 @@
                 />
                 <div>Olá,
                     {{name}}
-                    da empresa
-                    {{company}}
+                    {{#if company}}da empresa {{company}}{{/if}}
                     clicou no botão "PRECISO DE AJUDA COM PENDÊNCIA TRABALHISTA"</div>
+                <br />
+                <div><strong>E-mail:</strong> {{email}}</div>
+                {{#if phone}}
+                    <div><strong>Telefone:</strong> {{phone}}</div>
+                {{/if}}
+                {{#if question}}
+                    <br />
+                    <div><strong>Dúvida:</strong></div>
+                    <div style="white-space: pre-line;">{{question}}</div>
+                {{/if}}
                 <br />
                 <br />
                 <div>
