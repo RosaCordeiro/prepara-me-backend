@@ -1,5 +1,13 @@
 # Prepara.me — Backend
 
+## Autonomia do Codex no Prepara.me
+
+Use o modo autônomo por padrão para pedidos de desenvolvimento. Mantenha consultas, diagnósticos e revisões em somente leitura. Aplique as pausas por fase do Cursor somente quando o usuário escolher entrega guiada ou Pro. No modo autônomo, aproveite os critérios técnicos dessas skills sem pedir confirmação a cada etapa. Respeite aprovações obrigatórias do projeto e as já concedidas.
+
+Consulte a skill preparame-orchestrator em .agents/skills/preparame-orchestrator/SKILL.md do frontend. Conduza análise, contrato, implementação, revisão, testes e documentação no escopo pedido. Agrupe decisões de negócio pendentes com recomendação e consequência. Continue o trabalho independente. Não presuma autorização para publicar, abrir PRs, alterar o Linear, fazer merge ou executar operações destrutivas.
+
+Prefira o servidor de desenvolvimento indicado pelo usuário quando acessível. Antes de executar, confirme host, usuário, clones, branches e isolamento do banco. Se a conexão falhar, avance com os recursos disponíveis e explicite a validação pendente.
+
 ## Fluxo integrado do Prepara.me no Codex
 
 Trabalhe em português. O app tem dois repositórios independentes na organização RosaCordeiro. Abra a pasta pai com os clones irmãos quando disponíveis. Confira origem, branch base e alterações locais antes de editar. Se só houver acesso remoto, use o conector GitHub e explicite quais testes ficaram sem execução.
